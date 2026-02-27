@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { 
   Eye, 
   EyeOff, 
@@ -14,37 +16,40 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store';
+import { loginSchema, type LoginInput } from '@/schemas/auth';
+import { ROUTES, DEMO_CREDENTIALS, TOAST_MESSAGES } from '@/config';
 
 export default function SuperAdminLogin() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  
   const navigate = useNavigate();
   const { login } = useAuthStore();
+  
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+  const [showPassword, setShowPassword] = useState(false);
 
-    // Simulate API call
-    setTimeout(() => {
-      // Demo superadmin login
-      if (email === 'admin@grocto.com' && password === 'admin123') {
-        login({
-          id: 'admin',
-          name: 'Super Admin',
-          email: email,
-          role: 'superadmin',
-        });
-        toast.success('Welcome, Super Admin!');
-        navigate('/superadmin/dashboard');
-      } else {
-        toast.error('Invalid credentials. Use admin@grocto.com / admin123');
-      }
-      setIsLoading(false);
-    }, 1000);
+  const onSubmit = async (data: LoginInput) => {
+    if (data.email === DEMO_CREDENTIALS.superAdmin.email && data.password === DEMO_CREDENTIALS.superAdmin.password) {
+      login({
+        id: 'admin',
+        name: 'Super Admin',
+        email: data.email,
+        role: 'superadmin',
+      });
+      toast.success(TOAST_MESSAGES.auth.loginSuccess);
+      navigate(ROUTES.superAdmin.dashboard);
+    } else {
+      toast.error(`${TOAST_MESSAGES.auth.loginError}. Use ${DEMO_CREDENTIALS.superAdmin.email} / ${DEMO_CREDENTIALS.superAdmin.password}`);
+    }
   };
 
   return (
@@ -85,7 +90,7 @@ export default function SuperAdminLogin() {
 
         {/* Login Form */}
         <div className="bg-white rounded-3xl shadow-soft p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-slate">
                 Email Address
@@ -96,12 +101,14 @@ export default function SuperAdminLogin() {
                   id="email"
                   type="email"
                   placeholder="admin@grocto.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  {...register('email')}
                   className="pl-10 h-12 rounded-xl border-gray-200 focus:border-sage focus:ring-sage"
-                  required
+                  aria-invalid={!!errors.email}
                 />
               </div>
+              {errors.email && (
+                <p className="text-sm text-red-500" role="alert">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -114,15 +121,15 @@ export default function SuperAdminLogin() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  {...register('password')}
                   className="pl-10 pr-10 h-12 rounded-xl border-gray-200 focus:border-sage focus:ring-sage"
-                  required
+                  aria-invalid={!!errors.password}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-grey hover:text-slate"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
                     <EyeOff className="w-5 h-5" />
@@ -131,14 +138,17 @@ export default function SuperAdminLogin() {
                   )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="text-sm text-red-500" role="alert">{errors.password.message}</p>
+              )}
             </div>
 
             <Button
               type="submit"
               className="w-full h-12 bg-slate hover:bg-slate/90 text-white rounded-xl font-medium"
-              disabled={isLoading}
+              disabled={isSubmitting}
             >
-              {isLoading ? (
+              {isSubmitting ? (
                 <span className="flex items-center gap-2">
                   <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   Signing in...
@@ -154,8 +164,8 @@ export default function SuperAdminLogin() {
 
           <div className="mt-6 p-4 rounded-xl bg-sand/50 text-sm text-grey">
             <p className="font-medium text-slate mb-1">Demo Credentials:</p>
-            <p>Email: admin@grocto.com</p>
-            <p>Password: admin123</p>
+            <p>Email: {DEMO_CREDENTIALS.superAdmin.email}</p>
+            <p>Password: {DEMO_CREDENTIALS.superAdmin.password}</p>
           </div>
         </div>
 

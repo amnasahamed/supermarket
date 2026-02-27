@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { 
   ShoppingBag, 
   Eye, 
@@ -15,39 +17,45 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store';
+import { loginSchema, type LoginInput } from '@/schemas/auth';
+import { ROUTES, TOAST_MESSAGES } from '@/config';
 
 export default function SupermarketLogin() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  
   const navigate = useNavigate();
   const { login } = useAuthStore();
+  
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    setValue,
+    watch,
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+      rememberMe: false,
+    },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+  const rememberMe = watch('rememberMe');
+  const [showPassword, setShowPassword] = useState(false);
 
-    // Simulate API call
-    setTimeout(() => {
-      // Demo login - accept any email with @ and password > 5
-      if (email.includes('@') && password.length > 5) {
-        login({
-          id: '1',
-          name: 'Demo Store',
-          email: email,
-          role: 'supermarket',
-          supermarketId: '1',
-        });
-        toast.success('Welcome back!');
-        navigate('/supermarket/dashboard');
-      } else {
-        toast.error('Invalid credentials. Please try again.');
-      }
-      setIsLoading(false);
-    }, 1000);
+  const onSubmit = async (data: LoginInput) => {
+    if (data.email.includes('@') && data.password.length > 5) {
+      login({
+        id: '1',
+        name: 'Demo Store',
+        email: data.email,
+        role: 'supermarket',
+        supermarketId: '1',
+      });
+      toast.success(TOAST_MESSAGES.auth.loginSuccess);
+      navigate(ROUTES.supermarket.dashboard);
+    } else {
+      toast.error(TOAST_MESSAGES.auth.loginError);
+    }
   };
 
   return (
@@ -84,7 +92,7 @@ export default function SupermarketLogin() {
 
         {/* Login Form */}
         <div className="bg-white rounded-3xl shadow-soft p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-slate">
                 Email Address
@@ -95,12 +103,14 @@ export default function SupermarketLogin() {
                   id="email"
                   type="email"
                   placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  {...register('email')}
                   className="pl-10 h-12 rounded-xl border-gray-200 focus:border-sage focus:ring-sage"
-                  required
+                  aria-invalid={!!errors.email}
                 />
               </div>
+              {errors.email && (
+                <p className="text-sm text-red-500" role="alert">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -113,15 +123,15 @@ export default function SupermarketLogin() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  {...register('password')}
                   className="pl-10 pr-10 h-12 rounded-xl border-gray-200 focus:border-sage focus:ring-sage"
-                  required
+                  aria-invalid={!!errors.password}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-grey hover:text-slate"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
                     <EyeOff className="w-5 h-5" />
@@ -130,6 +140,9 @@ export default function SupermarketLogin() {
                   )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="text-sm text-red-500" role="alert">{errors.password.message}</p>
+              )}
             </div>
 
             <div className="flex items-center justify-between">
@@ -137,7 +150,7 @@ export default function SupermarketLogin() {
                 <Checkbox
                   id="remember"
                   checked={rememberMe}
-                  onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+                  onCheckedChange={(checked) => setValue('rememberMe', checked as boolean)}
                 />
                 <Label htmlFor="remember" className="text-sm text-grey cursor-pointer">
                   Remember me
@@ -151,9 +164,9 @@ export default function SupermarketLogin() {
             <Button
               type="submit"
               className="w-full h-12 bg-sage hover:bg-sage-dark text-white rounded-xl font-medium"
-              disabled={isLoading}
+              disabled={isSubmitting}
             >
-              {isLoading ? (
+              {isSubmitting ? (
                 <span className="flex items-center gap-2">
                   <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   Signing in...

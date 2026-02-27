@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -289,19 +288,10 @@ function QuickActions() {
 
 // Main Dashboard
 export default function SupermarketDashboard() {
-  const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuthStore();
+  const { user } = useAuthStore();
   const { supermarkets } = useSupermarketsStore();
   
   const supermarket = supermarkets.find(s => s.id === user?.supermarketId);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/supermarket/login');
-    }
-  }, [isAuthenticated, navigate]);
-
-  if (!isAuthenticated) return null;
 
   return (
     <div className="min-h-screen bg-sand">
